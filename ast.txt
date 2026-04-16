@@ -1,0 +1,45 @@
+Program: example
+  VarDecl: x, y : integer
+  VarDecl: nums : array[10] of integer
+  Compound
+    Read: (x) (line 5)
+    Assign (line 6)
+      Identifier: y (line 6)
+      BinaryOp: + (line 6)
+        BinaryOp: * (line 6)
+          Identifier: x (line 6)
+          Integer: 2 (line 6)
+        Integer: 1 (line 6)
+    If (line 7)
+      condition:
+        BinaryOp: > (line 7)
+          Identifier: y (line 7)
+          Integer: 10 (line 7)
+      then:
+        Write (line 8)
+          String: 'Big: ' (line 8)
+          Identifier: y (line 8)
+      else:
+        Write (line 10)
+          String: 'Small: ' (line 10)
+          Identifier: y (line 10)
+    While (line 11)
+      condition:
+        BinaryOp: > (line 11)
+          Identifier: x (line 11)
+          Integer: 0 (line 11)
+      body:
+        Compound
+          Assign (line 13)
+            ArrayAccess: nums[...] (line 13)
+              Identifier: x (line 13)
+            BinaryOp: * (line 13)
+              Identifier: x (line 13)
+              Identifier: x (line 13)
+          Assign (line 14)
+            Identifier: x (line 14)
+            BinaryOp: - (line 14)
+              Identifier: x (line 14)
+              Integer: 1 (line 14)
+    Write (line 16)
+      String: 'Done' (line 16)

@@ -1,0 +1,14 @@
+   1  program example;
+   2  var x, y : integer;
+   3  begin
+   4      read(x);         ! read a value
+   5      y := x * 2 + 1;
+   6      if y > 10 then
+   7          write('Result: ', y)
+   8      else
+   9          write('Small');
+  10      while x > 0 do
+  11      begin
+  12          x := x - 1
+  13      end
+  14  end.

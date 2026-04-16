@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Pascal Compiler</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #1a1a2e;
+  color: #eaeaea;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* header - hand typed look */
+.header {
+  background: #16213e;
+  padding: 12px 20px;
+  border-bottom: 2px solid #0f3460;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #e94560;
+  letter-spacing: 1px;
+}
+
+.header h1 span {
+  color: #a8dadc;
+  font-weight: 400;
+  font-size: 13px;
+  margin-left: 10px;
+}
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: #888;
+}
+
+.status-circle {
+  width: 8px;
+  height: 8px;
+  background: #4caf50;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 4px;
+}
+
+/* pipeline - simple horizontal list */
+.pipeline {
+  background: #0f3460;
+  padding: 8px 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  border-bottom: 1px solid #1a4080;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.pipeline::-webkit-scrollbar { height: 0; }
+
+.step {
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: #1a4080;
+  color: #7a9cc9;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.step.running { background: #e94560; color: white; }
+.step.ok      { background: #1b5e20; color: #a5d6a7; }
+.step.error   { background: #7f0000; color: #ef9a9a; }
+
+.arrow { color: #4a6080; font-size: 12px; }
+
+.pipeline-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loader {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1a4080;
+  border-top-color: #e94560;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#info-text { font-size: 11px; color: #7a9cc9; }
+
+/* main area */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  gap: 0;
+}
+
+/* left - editor */
+.left {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #0f3460;
+  background: #16213e;
+}
+
+.panel-label {
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #7a9cc9;
+  background: #0f3460;
+  border-bottom: 1px solid #1a4080;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-label .hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: #4a6080; }
+
+textarea {
+  flex: 1;
+  background: #0d1b2a;
+  color: #d4e6f1;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 14px;
+  tab-size: 4;
+}
+
+textarea::placeholder { color: #2a4060; }
+
+.controls {
+  padding: 10px 14px;
+  background: #0f3460;
+  border-top: 1px solid #1a4080;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.compile-btn {
+  padding: 7px 18px;
+  background: #e94560;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+
+.compile-btn:hover { background: #c73652; }
+
+.sample-select {
+  flex: 1;
+  padding: 7px 8px;
+  background: #1a2a4a;
+  color: #a8dadc;
+  border: 1px solid #2a4060;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.sample-select:focus { border-color: #e94560; }
+
+.small-btn {
+  padding: 6px 12px;
+  background: transparent;
+  color: #7a9cc9;
+  border: 1px solid #2a4060;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.small-btn:hover { background: #1a2a4a; color: #a8dadc; }
+
+/* right - output */
+.right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #1a1a2e;
+}
+
+/* notification */
+.notification {
+  margin: 10px 16px 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'Consolas', monospace;
+  line-height: 1.6;
+  display: none;
+  white-space: pre-wrap;
+  flex-shrink: 0;
+}
+
+.notification.err {
+  background: #2d0a0a;
+  border-left: 3px solid #e94560;
+  color: #ef9a9a;
+}
+
+.notification.success {
+  background: #0a1f0a;
+  border-left: 3px solid #4caf50;
+  color: #a5d6a7;
+  font-family: inherit;
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 1px;
+  padding: 10px 16px 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.tabs::-webkit-scrollbar { height: 0; }
+
+.tab {
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #4a6080;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  user-select: none;
+}
+
+.tab:hover { color: #a8dadc; border-bottom-color: #2a4060; }
+
+.tab.active {
+  color: #e94560;
+  border-bottom-color: #e94560;
+}
+
+.tab-badge {
+  font-size: 10px;
+  background: #0f3460;
+  color: #7a9cc9;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.tab.active .tab-badge {
+  background: #3d0a16;
+  color: #e94560;
+}
+
+/* output area */
+.output-area {
+  flex: 1;
+  overflow: hidden;
+  margin: 0 16px 16px;
+  background: #0d1b2a;
+  border: 1px solid #1a4080;
+  border-top: none;
+  position: relative;
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+}
+
+.pane.active { display: flex; }
+
+.pane-header {
+  padding: 7px 14px;
+  background: #111d30;
+  border-bottom: 1px solid #1a4080;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.pane-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #4a6080;
+}
+
+.pane-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+.lx { background: #0a2a2a; color: #4dd0c4; }
+.pa { background: #1a0a2a; color: #b39ddb; }
+.se { background: #0a1f0a; color: #81c784; }
+.ir { background: #2a1a0a; color: #ffcc80; }
+.cg { background: #0a1040; color: #90caf9; }
+.ls { background: #2a0a0a; color: #ef9a9a; }
+
+.copy-small {
+  font-size: 10px;
+  padding: 3px 9px;
+  background: transparent;
+  color: #4a6080;
+  border: 1px solid #1a4080;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+
+.copy-small:hover { border-color: #e94560; color: #e94560; }
+
+.output-text {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #a8dadc;
+  white-space: pre;
+}
+
+.output-text::-webkit-scrollbar { width: 6px; }
+.output-text::-webkit-scrollbar-thumb { background: #1a4080; border-radius: 3px; }
+
+.placeholder-msg {
+  color: #2a4060;
+  font-style: italic;
+  font-size: 13px;
+  font-family: inherit;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Pascal Compiler <span>// Option 1 — Course Project</span></h1>
+  <div class="header-info">
+    <span><span class="status-circle"></span>server running</span>
+    <span>Python 3.12</span>
+    <span>Novelty: Web UI</span>
+  </div>
+</div>
+
+<div class="pipeline">
+  <div class="step" id="s1">Lexer</div>
+  <span class="arrow">→</span>
+  <div class="step" id="s2">Parser</div>
+  <span class="arrow">→</span>
+  <div class="step" id="s3">Semantic</div>
+  <span class="arrow">→</span>
+  <div class="step" id="s4">IR Gen</div>
+  <span class="arrow">→</span>
+  <div class="step" id="s5">Code Gen</div>
+  <div class="pipeline-right">
+    <div class="loader" id="loader"></div>
+    <span id="info-text">ready</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="left">
+    <div class="panel-label">
+      Source Code
+      <span class="hint">⌘+Enter to run</span>
+    </div>
+    <textarea id="source" spellcheck="false" placeholder="// write your pascal-like program here">program example;
+var x, y : integer;
+begin
+    read(x);
+    y := x * 2 + 1;
+    if y > 10 then
+        write('Big: ', y)
+    else
+        write('Small: ', y);
+    while x > 0 do
+    begin
+        x := x - 1
+    end;
+    write('Done')
+end.</textarea>
+    <div class="controls">
+      <button class="compile-btn" onclick="compile()">▶ Compile</button>
+      <select class="sample-select" id="ss">
+        <option value="basic">— load a sample program —</option>
+        <option value="basic">Sample 1: arithmetic + if/else</option>
+        <option value="array">Sample 2: arrays + while loop</option>
+        <option value="proc">Sample 3: procedure declaration</option>
+        <option value="lexerr">Sample 4: lexical errors</option>
+        <option value="synerr">Sample 5: syntax errors</option>
+        <option value="semerr">Sample 6: semantic errors</option>
+        <option value="mixed">Sample 7: mixed errors</option>
+      </select>
+      <button class="small-btn" onclick="loadS()">Load</button>
+      <button class="small-btn" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div class="right">
+
+    <div class="notification err" id="errmsg"></div>
+    <div class="notification success" id="okmsg">✓  No errors — compilation successful</div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('tokens', this)">
+        Tokens
+        <span class="tab-badge" id="b-tok">—</span>
+      </div>
+      <div class="tab" onclick="switchTab('ast', this)">AST</div>
+      <div class="tab" onclick="switchTab('semantic', this)">
+        Semantic
+        <span class="tab-badge" id="b-sem">—</span>
+      </div>
+      <div class="tab" onclick="switchTab('ir', this)">
+        IR / TAC
+        <span class="tab-badge" id="b-ir">—</span>
+      </div>
+      <div class="tab" onclick="switchTab('code', this)">Python Output</div>
+      <div class="tab" onclick="switchTab('listing', this)">Listing File</div>
+    </div>
+
+    <div class="output-area">
+
+      <div class="pane active" id="pane-tokens">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label lx">Phase 1</span>
+            Lexer output — token type, value, line number
+          </div>
+          <button class="copy-small" onclick="doCopy('out-tokens')">Copy</button>
+        </div>
+        <div class="output-text" id="out-tokens"><span class="placeholder-msg">// click Compile to see tokens</span></div>
+      </div>
+
+      <div class="pane" id="pane-ast">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label pa">Phase 2</span>
+            Parser output — Abstract Syntax Tree
+          </div>
+          <button class="copy-small" onclick="doCopy('out-ast')">Copy</button>
+        </div>
+        <div class="output-text" id="out-ast"><span class="placeholder-msg">// click Compile to see AST</span></div>
+      </div>
+
+      <div class="pane" id="pane-semantic">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label se">Phase 2.5</span>
+            Semantic analysis — symbol table and type checking
+          </div>
+          <button class="copy-small" onclick="doCopy('out-semantic')">Copy</button>
+        </div>
+        <div class="output-text" id="out-semantic"><span class="placeholder-msg">// click Compile to see symbol table</span></div>
+      </div>
+
+      <div class="pane" id="pane-ir">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label ir">Phase 3</span>
+            IR generator — Three-Address Code (TAC)
+          </div>
+          <button class="copy-small" onclick="doCopy('out-ir')">Copy</button>
+        </div>
+        <div class="output-text" id="out-ir"><span class="placeholder-msg">// click Compile to see TAC</span></div>
+      </div>
+
+      <div class="pane" id="pane-code">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label cg">Phase 4</span>
+            Code generator — executable Python (run with: python output.py)
+          </div>
+          <button class="copy-small" onclick="doCopy('out-code')">Copy</button>
+        </div>
+        <div class="output-text" id="out-code"><span class="placeholder-msg">// click Compile to see generated Python</span></div>
+      </div>
+
+      <div class="pane" id="pane-listing">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label ls">Listing</span>
+            Numbered source with error annotations
+          </div>
+          <button class="copy-small" onclick="doCopy('out-listing')">Copy</button>
+        </div>
+        <div class="output-text" id="out-listing"><span class="placeholder-msg">// click Compile to see listing</span></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const samples = {
+  basic: `program arithmetic;\nvar a, b, result : integer;\nbegin\n    read(a);\n    read(b);\n    result := a * b + a - b;\n    if result > 100 then\n        write('Large: ', result)\n    else\n        write('Small: ', result);\n    write('Done')\nend.`,
+  array: `program arraysum;\nvar i, total : integer;\nvar scores : array[5] of integer;\nbegin\n    scores[0] := 10;\n    scores[1] := 20;\n    scores[2] := 30;\n    i := 2;\n    total := 0;\n    while i > 0 do\n    begin\n        total := total + scores[i];\n        i := i - 1\n    end;\n    write('Total: ', total)\nend.`,
+  proc: `program withproc;\nvar x, y : integer;\n\nprocedure showmax(a : integer; b : integer);\nbegin\n    if a > b then\n        write('Max: ', a)\n    else\n        write('Max: ', b)\nend;\n\nbegin\n    read(x);\n    read(y);\n    showmax(x, y)\nend.`,
+  lexerr: `program lexerrors;\nvar x : integer;\nbegin\n    x := @5;\n    write('hello\nend.`,
+  synerr: `program synerrors;\nvar x : integer;\nbegin\n    x := ;\n    if x > 0\n        write(x)\nend.`,
+  semerr: `program semerrors;\nvar x : integer;\nbegin\n    x := 5;\n    y := x + 1;\n    write(z)\nend.`,
+  mixed: `program mixed;\nvar x : integer;\nbegin\n    x := @10;\n    if x > 0 then\n        write('ok')\n    else\nend.`
+};
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+function setStep(id, state) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('running', 'ok', 'error');
+  if (state) el.classList.add(state);
+}
+
+function resetSteps() {
+  ['s1','s2','s3','s4','s5'].forEach(s => setStep(s, null));
+}
+
+function loadS() {
+  const key = document.getElementById('ss').value;
+  if (samples[key]) document.getElementById('source').value = samples[key];
+}
+
+function clearAll() {
+  document.getElementById('source').value = '';
+  ['tokens','ast','semantic','ir','code','listing'].forEach(id => {
+    document.getElementById('out-'+id).innerHTML = '<span class="placeholder-msg">// click Compile to see output</span>';
+  });
+  document.getElementById('errmsg').style.display = 'none';
+  document.getElementById('okmsg').style.display  = 'none';
+  document.getElementById('b-tok').textContent = '—';
+  document.getElementById('b-sem').textContent = '—';
+  document.getElementById('b-ir').textContent  = '—';
+  document.getElementById('info-text').textContent = 'ready';
+  resetSteps();
+}
+
+function doCopy(id) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+    event.target.textContent = 'Copied!';
+    setTimeout(() => event.target.textContent = 'Copy', 1500);
+  });
+}
+
+async function compile() {
+  const source = document.getElementById('source').value.trim();
+  if (!source) return;
+
+  document.getElementById('errmsg').style.display = 'none';
+  document.getElementById('okmsg').style.display  = 'none';
+  document.getElementById('loader').style.display = 'inline-block';
+  document.getElementById('info-text').textContent = 'compiling...';
+
+  const steps = ['s1','s2','s3','s4','s5'];
+  let i = 0;
+  const interval = setInterval(() => {
+    resetSteps();
+    setStep(steps[i % steps.length], 'running');
+    i++;
+  }, 180);
+
+  try {
+    const res  = await fetch('/compile', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ source })
+    });
+    const data = await res.json();
+
+    clearInterval(interval);
+    resetSteps();
+    document.getElementById('loader').style.display = 'none';
+
+    const set = (id, val) => {
+      document.getElementById('out-'+id).textContent = val || '(empty)';
+    };
+
+    set('tokens',   data.tokens);
+    set('ast',      data.ast);
+    set('semantic', data.semantic);
+    set('ir',       data.ir);
+    set('code',     data.code);
+    set('listing',  data.listing);
+
+    const tc = data.tokens ? data.tokens.split('\n').filter(l => l.trim()).length : 0;
+    const ic = data.ir     ? data.ir.split('\n').filter(l => l.trim()).length     : 0;
+    document.getElementById('b-tok').textContent = tc || '—';
+    document.getElementById('b-ir').textContent  = ic || '—';
+
+    if (data.errors && data.errors.length > 0) {
+      const el = document.getElementById('errmsg');
+      el.textContent = data.errors.join('\n');
+      el.style.display = 'block';
+      document.getElementById('b-sem').textContent = data.errors.length + ' err';
+      document.getElementById('info-text').textContent = data.errors.length + ' error(s) found';
+      steps.forEach(s => setStep(s, 'error'));
+    } else {
+      document.getElementById('okmsg').style.display = 'block';
+      document.getElementById('b-sem').textContent   = 'ok';
+      document.getElementById('info-text').textContent = 'done — no errors';
+      steps.forEach(s => setStep(s, 'ok'));
+    }
+
+  } catch (e) {
+    clearInterval(interval);
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('info-text').textContent = 'server error';
+    const el = document.getElementById('errmsg');
+    el.textContent = 'Cannot connect to server.\nMake sure python app.py is running.';
+    el.style.display = 'block';
+  }
+}
+
+document.getElementById('source').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) compile();
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = this.selectionStart;
+    this.value = this.value.substring(0, s) + '    ' + this.value.substring(s);
+    this.selectionStart = this.selectionEnd = s + 4;
+  }
+});
+</script>
+</body>
+</html>
